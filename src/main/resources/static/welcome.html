@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Promo Code Service</title>
+    <link rel="stylesheet" href="/resources/css/nge.css">
+</head>
+<body class="nge">
+
+<section class="hero-panel nge-panel">
+  <div class="hero-copy">
+    <span class="nge-eyebrow">promo-engine // online</span>
+    <h1 class="nge-title">
+      <span>Применение</span>
+      <span class="accent">промокодов</span>
+    </h1>
+    <p class="hero-description">
+      Сервис проверяет применимость промокода к заказу и рассчитывает итоговую скидку.
+      Стоимость заказа и уже применённые скидки приходят из Pricing Service.
+    </p>
+    <div class="hero-actions">
+      <a class="nge-btn" href="/api/v1/orders">Открыть API</a>
+      <a class="nge-btn nge-btn--ghost" href="#">Документация</a>
+    </div>
+    <div class="interest-cloud" aria-label="Поддерживаемые правила">
+      <span>PERCENT</span><span>FIXED</span><span>usage limit</span>
+      <span>one-per-user</span><span>incompatible</span><span>Pricing Service</span>
+    </div>
+  </div>
+  <div class="hero-art">
+    <pre class="nge-terminal"><code>POST /api/v1/orders/{orderId}/promo-codes/apply
+
+{
+  "code": "PERCENT15",
+  "userId": "user-42"
+}
+
+→ 200 OK
+{
+  "originalAmount": 1000.00,
+  "discountAmount": 150.00,
+  "finalAmount": 850.00
+}</code></pre>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <article class="feature-card nge-panel">
+    <span class="nge-eyebrow">rule 01</span>
+    <h2>PERCENT / FIXED</h2>
+    <p>Процент от текущей стоимости или фиксированная сумма. Итог не уходит ниже нуля.</p>
+  </article>
+  <article class="feature-card nge-panel">
+    <span class="nge-eyebrow">rule 02</span>
+    <h2>Лимиты</h2>
+    <p>Общий лимит использований и ограничение «один раз на пользователя».</p>
+  </article>
+  <article class="feature-card nge-panel">
+    <span class="nge-eyebrow">rule 03</span>
+    <h2>Совместимость</h2>
+    <p>Несовместимые с другими скидками промокоды отклоняются до расчёта.</p>
+  </article>
+</section>
+
+<section class="editorial-note nge-panel">
+  <div>
+    <span class="nge-eyebrow">принцип</span>
+    <h2 class="nge-title">Отказ не тратит лимит</h2>
+  </div>
+  <p>Неуспешная попытка применения не увеличивает счётчик. Успех фиксируется атомарно после всех проверок.</p>
+</section>
+
+</body>
+</html>
