@@ -1,0 +1,29 @@
+# GIT
+.git
+.gitignore
+.github
+
+# IDE
+.idea
+.vscode
+
+# build
+target
+
+# ENV
+.env
+
+# Docs
+README.md
+docs/
+assignments/
+*.md
+
+# Docker
+Dockerfile
+.dockerignore
+compose.yaml
+nginx/
+
+.runtime
+*.log
