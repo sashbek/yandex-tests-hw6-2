@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-21-jdk
+
+      - name: Run tests
+        run: ./mvnw clean test
+
+      - name: Extract version and commit
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          COMMIT=$(git rev-parse HEAD)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
+
+      - name: Build JAR with build metadata
+        run: |
+          ./mvnw -DskipTests \
+            -Drevision=${{ steps.meta.outputs.version }} \
+            -Dbuild.commit=${{ steps.meta.outputs.commit }} \
+            clean package
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Gitea Registry
+        uses: docker/login-action@v3
+        with:
+          registry: gitmo.openintegration.inc
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: gitmo.openintegration.inc/${{ secrets.REGISTRY_USERNAME }}-org/contentflow:${{ steps.meta.outputs.version }}
+          build-args: |
+            REVISION=${{ steps.meta.outputs.version }}
+            BUILD_COMMIT=${{ steps.meta.outputs.commit }}
+
+      - name: Output release metadata
+        run: |
+          echo "APP_IMAGE=gitmo.openintegration.inc/${{ secrets.REGISTRY_USERNAME }}-org/contentflow"
+          echo "RELEASE_VERSION=${{ steps.meta.outputs.version }}"
+          echo "SOURCE_COMMIT=${{ steps.meta.outputs.commit }}"
+          echo "APP_IMAGE_DIGEST=${{ steps.build.outputs.digest }}"

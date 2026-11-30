@@ -27,4 +27,4 @@
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⠻⢻⣿⡿⡄⣠⢠⢀⣀⣀⢀⠀⠀⣀⣀⣀⣠⣠⣄⣶⡶⣟⢻⠟⠏⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⠑⠻⠿⣾⡾⢿⡸⣿⣻⡟⣿⣻⡉⠻⠽⠙⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
 
-:: Yandex.Tests :: Spring Boot ${spring-boot.version}
+:: Promo-codes :: Spring Boot ${spring-boot.version}
