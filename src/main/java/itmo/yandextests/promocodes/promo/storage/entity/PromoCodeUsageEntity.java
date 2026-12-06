@@ -42,7 +42,7 @@ public class PromoCodeUsageEntity {
     @Column(name = "used_at", nullable = false, insertable = false, updatable = false)
     private Instant usedAt;
 
-    protected PromoCodeUsageEntity() {
+    public PromoCodeUsageEntity() {
         // Требуется JPA.
     }
 

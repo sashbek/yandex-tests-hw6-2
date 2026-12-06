@@ -3,6 +3,7 @@ package itmo.yandextests.promocodes.promo.service;
 import java.time.Clock;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import itmo.yandextests.promocodes.promo.domain.Amounts;
 import itmo.yandextests.promocodes.promo.domain.OrderPrice;
@@ -33,6 +34,7 @@ public class PromoCodeService {
         this.clock = clock;
     }
 
+    @Transactional
     public Amounts apply(String code, String userId, String orderId) {
         OrderPrice price = pricingClient.fetchOrderPrice(orderId);
         LockedPromotion locked = repository.lockForUpdate(code, userId);
