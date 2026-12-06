@@ -16,9 +16,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Unit-тесты правил расчёта скидки.
- *
- * <p>Перенесена первая половина unit-тестов из itmo_testing: U1–U5,
- * границы периода действия и минимальная сумма заказа.</p>
  */
 class PromoCodeEvaluatorTest {
 
@@ -85,6 +82,52 @@ class PromoCodeEvaluatorTest {
         assertThat(quote(promotion, "10").discountAmount()).isEqualByComparingTo("1.50");
     }
 
+    @Test
+    void globalLimitIncludingZero() { // U6, U7
+        assertThat(quote(withLimit(BASE, 1), "1000").discountAmount()).isEqualByComparingTo("150");
+
+        assertThatThrownBy(() -> quote(withLimit(BASE, 0), "1000", false, new Usage(0, false), NOW))
+                .isInstanceOfSatisfying(PromoException.class,
+                        exception -> assertThat(exception.code()).isEqualTo(PromoErrorCode.USAGE_LIMIT_REACHED));
+        assertThatThrownBy(() -> quote(withLimit(BASE, 1), "1000", false, new Usage(1, false), NOW))
+                .isInstanceOfSatisfying(PromoException.class,
+                        exception -> assertThat(exception.code()).isEqualTo(PromoErrorCode.USAGE_LIMIT_REACHED));
+    }
+
+    @Test
+    void userLimitIsOptional() { // U8
+        Usage used = new Usage(1, true);
+        assertThat(quote(BASE, "1000", false, used, NOW).discountAmount()).isEqualByComparingTo("150");
+
+        Promotion promotion = withOnePerUser(
+                new Promotion(
+                        BASE.code(),
+                        BASE.discountType(),
+                        new BigDecimal("10"),
+                        BASE.validFrom(),
+                        BASE.validTo(),
+                        BASE.minOrderAmount(),
+                        BASE.totalUsageLimit(),
+                        false,
+                        BASE.incompatibleWithDiscounts()),
+                true);
+
+        assertThat(quote(promotion, "1000").finalAmount()).isEqualByComparingTo("900");
+        assertThatThrownBy(() -> quote(promotion, "1000", false, used, NOW))
+                .isInstanceOfSatisfying(PromoException.class,
+                        exception -> assertThat(exception.code()).isEqualTo(PromoErrorCode.ALREADY_USED));
+    }
+
+    @Test
+    void existingDiscountOnlyBlocksAnIncompatibleCode() { // U9
+        assertThat(quote(BASE, "1000", true, new Usage(0, false), NOW).discountAmount())
+                .isEqualByComparingTo("150");
+
+        assertThatThrownBy(() -> quote(withIncompatible(BASE, true), "1000", true, new Usage(0, false), NOW))
+                .isInstanceOfSatisfying(PromoException.class,
+                        exception -> assertThat(exception.code()).isEqualTo(PromoErrorCode.INCOMPATIBLE_DISCOUNT));
+    }
+
     private static Stream<Instant> periodEndpoints() {
         return Stream.of(BASE.validFrom(), BASE.validTo());
     }
@@ -129,5 +172,44 @@ class PromoCodeEvaluatorTest {
                 promotion.totalUsageLimit(),
                 promotion.onePerUser(),
                 promotion.incompatibleWithDiscounts());
+    }
+
+    private static Promotion withLimit(Promotion promotion, int limit) {
+        return new Promotion(
+                promotion.code(),
+                promotion.discountType(),
+                promotion.discountValue(),
+                promotion.validFrom(),
+                promotion.validTo(),
+                promotion.minOrderAmount(),
+                limit,
+                promotion.onePerUser(),
+                promotion.incompatibleWithDiscounts());
+    }
+
+    private static Promotion withOnePerUser(Promotion promotion, boolean onePerUser) {
+        return new Promotion(
+                promotion.code(),
+                promotion.discountType(),
+                promotion.discountValue(),
+                promotion.validFrom(),
+                promotion.validTo(),
+                promotion.minOrderAmount(),
+                promotion.totalUsageLimit(),
+                onePerUser,
+                promotion.incompatibleWithDiscounts());
+    }
+
+    private static Promotion withIncompatible(Promotion promotion, boolean incompatible) {
+        return new Promotion(
+                promotion.code(),
+                promotion.discountType(),
+                promotion.discountValue(),
+                promotion.validFrom(),
+                promotion.validTo(),
+                promotion.minOrderAmount(),
+                promotion.totalUsageLimit(),
+                promotion.onePerUser(),
+                incompatible);
     }
 }
