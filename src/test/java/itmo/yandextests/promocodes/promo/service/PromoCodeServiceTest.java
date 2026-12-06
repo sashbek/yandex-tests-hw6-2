@@ -34,9 +34,6 @@ import itmo.yandextests.promocodes.promo.storage.PromoCodeRepository;
 
 /**
  * Unit-тесты сценария применения промокода.
- *
- * <p>Перенесены U10–U11: отказ не расходует лимит, а успешное повторное
- * применение регистрируется.</p>
  */
 class PromoCodeServiceTest {
 
