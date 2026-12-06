@@ -19,11 +19,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import itmo.yandextests.promocodes.promo.domain.Amounts;
 import itmo.yandextests.promocodes.promo.domain.DiscountType;
@@ -184,8 +188,13 @@ class PromoCodeApiTest {
             LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
             validator.afterPropertiesSet();
 
+            JsonMapper jsonMapper = JsonMapper.builder()
+                    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                    .build();
+
             this.mockMvc = MockMvcBuilders
                     .standaloneSetup(new PromoCodeController(service))
+                    .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
                     .setControllerAdvice(new PromoCodeExceptionHandler())
                     .setValidator(validator)
                     .build();
