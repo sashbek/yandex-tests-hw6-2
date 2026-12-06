@@ -5,17 +5,14 @@ import java.time.Clock;
 import org.springframework.stereotype.Service;
 
 import itmo.yandextests.promocodes.promo.domain.Amounts;
+import itmo.yandextests.promocodes.promo.domain.OrderPrice;
 import itmo.yandextests.promocodes.promo.domain.PromoCodeEvaluator;
-import itmo.yandextests.promocodes.promo.domain.PromoErrorCode;
-import itmo.yandextests.promocodes.promo.domain.PromoException;
 import itmo.yandextests.promocodes.promo.pricing.PricingClient;
+import itmo.yandextests.promocodes.promo.storage.LockedPromotion;
 import itmo.yandextests.promocodes.promo.storage.PromoCodeRepository;
 
 /**
  * Сценарий применения промокода к заказу.
- *
- * <p>Заглушка этапа проектирования: сценарий будет реализован после системных
- * тестов S1–S4.</p>
  */
 @Service
 public class PromoCodeService {
@@ -37,8 +34,10 @@ public class PromoCodeService {
     }
 
     public Amounts apply(String code, String userId, String orderId) {
-        throw new PromoException(
-                PromoErrorCode.NOT_IMPLEMENTED,
-                "Применение промокода ещё не реализовано.");
+        OrderPrice price = pricingClient.fetchOrderPrice(orderId);
+        LockedPromotion locked = repository.lockForUpdate(code, userId);
+        Amounts amounts = evaluator.evaluate(locked.promotion(), price, locked.usage(), clock.instant());
+        repository.recordUsage(code, userId, orderId, amounts);
+        return amounts;
     }
 }
