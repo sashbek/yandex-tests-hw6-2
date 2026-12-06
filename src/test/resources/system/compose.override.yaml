@@ -1,0 +1,35 @@
+services:
+  db:
+    environment:
+      POSTGRES_DB: promocodes-test
+      POSTGRES_USER: promocodes-test
+      POSTGRES_PASSWORD: promocodes-test
+
+  pricing:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./src/test/resources/system/pricing.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./src/test/resources/system/pricing:/usr/share/nginx/html/pricing/orders:ro
+    networks:
+      - backend
+
+  app:
+    environment:
+      DB_NAME: promocodes-test
+      DB_USER: promocodes-test
+      DB_PASSWORD: promocodes-test
+      PROMO_PRICING_BASE_URL: http://pricing
+    depends_on:
+      pricing:
+        condition: service_started
+    healthcheck:
+      disable: true
+
+  proxy:
+    command: ["nginx", "-c", "/etc/nginx/test/nginx.conf", "-g", "daemon off;"]
+    depends_on:
+      app:
+        condition: service_started
+    volumes:
+      - ./src/test/resources/system/nginx.conf:/etc/nginx/test/nginx.conf:ro
