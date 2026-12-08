@@ -65,9 +65,11 @@ class PromoCodeSystemTest {
             stack.waitForApi();
             stack.seed();
         } catch (Exception failure) {
+            stack.dumpDiagnostics();
             stack.composeQuietly("down", "--volumes", "--remove-orphans");
             throw failure;
         } catch (Error failure) {
+            stack.dumpDiagnostics();
             stack.composeQuietly("down", "--volumes", "--remove-orphans");
             throw failure;
         }
@@ -111,6 +113,17 @@ class PromoCodeSystemTest {
         HttpResponse<String> refused = stack.apply("ONCE", "order-10", "u3");
         assertError(refused, 409, "ALREADY_USED");
         assertThat(stack.uses("ONCE")).containsExactly(new Use("u3", "order-9"));
+    }
+
+    @Test
+    void expiredAndFutureCodesAreRefusedWithoutUsage() throws Exception { // S4
+        HttpResponse<String> expired = stack.apply("EXPIRED_SYS", "order-9", "u4");
+        assertError(expired, 422, "OUTSIDE_VALIDITY_PERIOD");
+        assertThat(stack.uses("EXPIRED_SYS")).isEmpty();
+
+        HttpResponse<String> future = stack.apply("FUTURE_SYS", "order-9", "u5");
+        assertError(future, 422, "OUTSIDE_VALIDITY_PERIOD");
+        assertThat(stack.uses("FUTURE_SYS")).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}: только один запрос выигрывает")
@@ -222,7 +235,7 @@ class PromoCodeSystemTest {
         private final String project = "promo-test-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         private String url;
 
-        private Result compose(String... arguments) throws IOException, InterruptedException {
+        private List<String> command(String... arguments) {
             List<String> command = new ArrayList<>();
             command.add("docker");
             command.add("compose");
@@ -233,6 +246,11 @@ class PromoCodeSystemTest {
             command.add("-f");
             command.add(OVERRIDE.toString());
             command.addAll(List.of(arguments));
+            return command;
+        }
+
+        private Result compose(String... arguments) throws IOException, InterruptedException {
+            List<String> command = command(arguments);
 
             ProcessBuilder builder = new ProcessBuilder(command)
                     .directory(ROOT.toFile())
@@ -258,20 +276,36 @@ class PromoCodeSystemTest {
             return new Result(output.toString(), exitCode);
         }
 
+        private void dumpDiagnostics() {
+            System.out.println("=== Диагностика стека: docker compose ps ===");
+            printCompose("ps", "-a");
+            System.out.println("=== Диагностика стека: docker compose logs ===");
+            printCompose("logs", "--no-color", "--tail", "300");
+        }
+
+        private void printCompose(String... arguments) {
+            try {
+                ProcessBuilder builder = new ProcessBuilder(command(arguments))
+                        .directory(ROOT.toFile())
+                        .redirectErrorStream(true);
+                builder.environment().put("PROXY_HOST_PORT", "0");
+                Process process = builder.start();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream(), UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        System.out.println(line);
+                    }
+                }
+                process.waitFor();
+            } catch (Exception exception) {
+                System.out.println("Не удалось собрать диагностику docker compose: " + exception);
+            }
+        }
+
         private void composeQuietly(String... arguments) {
             try {
-                List<String> command = new ArrayList<>();
-                command.add("docker");
-                command.add("compose");
-                command.add("-p");
-                command.add(project);
-                command.add("-f");
-                command.add(ROOT.resolve("compose.yaml").toString());
-                command.add("-f");
-                command.add(OVERRIDE.toString());
-                command.addAll(List.of(arguments));
-
-                ProcessBuilder builder = new ProcessBuilder(command)
+                ProcessBuilder builder = new ProcessBuilder(command(arguments))
                         .directory(ROOT.toFile())
                         .redirectErrorStream(true);
                 builder.environment().put("PROXY_HOST_PORT", "0");
@@ -304,6 +338,21 @@ class PromoCodeSystemTest {
                         ('RACE',      'FIXED',   1,     0,    1,    FALSE),
                         ('USER_RACE', 'FIXED',   1,     0,    NULL, TRUE)
                     ) AS cases(code, kind, value, minimum, max_uses, once_per_user)
+                    ON CONFLICT (code) DO NOTHING
+                    """);
+
+            // Просроченный и ещё не начавшийся промокоды для проверки срока действия.
+            sql("""
+                    INSERT INTO promo_codes
+                      (code, discount_type, discount_value, valid_from, valid_to,
+                       min_order_amount, total_usage_limit, one_per_user, incompatible_with_discounts)
+                    VALUES
+                      ('EXPIRED_SYS', 'PERCENT', 10,
+                       NOW() - INTERVAL '2 days', NOW() - INTERVAL '1 day',
+                       NULL, NULL, FALSE, FALSE),
+                      ('FUTURE_SYS', 'PERCENT', 10,
+                       NOW() + INTERVAL '1 day', NOW() + INTERVAL '2 days',
+                       NULL, NULL, FALSE, FALSE)
                     ON CONFLICT (code) DO NOTHING
                     """);
         }

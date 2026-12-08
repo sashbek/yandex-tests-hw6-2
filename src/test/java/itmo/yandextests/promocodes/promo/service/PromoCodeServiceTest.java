@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -78,6 +79,39 @@ class PromoCodeServiceTest {
         assertThat(result.discountAmount()).isEqualByComparingTo("100");
         assertThat(result.finalAmount()).isEqualByComparingTo("900");
         verify(repository).recordUsage("WINTER", "user", "second", result);
+    }
+
+    @Test
+    void expiredCodeFailsBeforeUsageIsRecorded() {
+        Promotion expired = new Promotion(
+                "OLD",
+                DiscountType.PERCENT,
+                new BigDecimal("10"),
+                NOW.minus(10, DAYS),
+                NOW.minus(1, DAYS),
+                null,
+                null,
+                false,
+                false);
+
+        PricingClient pricing = mock(PricingClient.class);
+        when(pricing.fetchOrderPrice("order")).thenReturn(new OrderPrice(new BigDecimal("1000"), false));
+
+        PromoCodeRepository repository = mock(PromoCodeRepository.class);
+        when(repository.lockForUpdate("OLD", "user"))
+                .thenReturn(new LockedPromotion(expired, new Usage(0, false)));
+
+        PromoCodeService service = new PromoCodeService(
+                pricing,
+                repository,
+                new PromoCodeEvaluator(),
+                CLOCK);
+
+        assertThatThrownBy(() -> service.apply("OLD", "user", "order"))
+                .isInstanceOfSatisfying(PromoException.class,
+                        exception -> assertThat(exception.code())
+                                .isEqualTo(PromoErrorCode.OUTSIDE_VALIDITY_PERIOD));
+        verify(repository, never()).recordUsage(anyString(), anyString(), anyString(), any());
     }
 
     private static Stream<Arguments> limits() {

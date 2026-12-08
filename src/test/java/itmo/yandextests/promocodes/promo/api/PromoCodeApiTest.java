@@ -137,6 +137,27 @@ class PromoCodeApiTest {
         assertThat(harness.repository.uses()).isEmpty();
     }
 
+    @Test
+    void expiredCodeIsRefused() throws Exception { // A5
+        Promotion expired = new Promotion(
+                "WINTER",
+                DiscountType.FIXED,
+                new BigDecimal("67"),
+                NOW.minus(2, DAYS),
+                NOW.minus(1, DAYS),
+                null,
+                null,
+                false,
+                false);
+        Harness harness = new Harness(expired);
+
+        MockHttpServletResponse response = harness.post("order-1", "user-1", "WINTER");
+
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(errorCode(response)).isEqualTo("OUTSIDE_VALIDITY_PERIOD");
+        assertThat(harness.repository.uses()).isEmpty();
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> json(MockHttpServletResponse response) throws Exception {
         return JsonPath.read(response.getContentAsString(), "$");
