@@ -7,6 +7,22 @@
 (срок действия, минимальная сумма, лимиты, совместимость со скидками) и
 регистрирует применение в PostgreSQL.
 
+## Ссылки
+
+- Pull request #1: [Add basic architecture & tests](https://github.com/sashbek/yandex-tests-hw6-2/pull/1)
+- Pull request #2: [Added docs and CI](https://github.com/sashbek/yandex-tests-hw6-2/pull/2)
+- Последний коммит: [`000f115` — tests: add tests for promocode expires](https://github.com/sashbek/yandex-tests-hw6-2/commit/000f115a7b5b04346a21b5d48a017438dca83021)
+
+### TDD-коммиты (сначала тест, затем реализация)
+
+| Автор | Тест | Реализация |
+| --- | --- | --- |
+| [sashbek](https://github.com/sashbek) | [`2ac096e` — tests: add first tests for promocode elevator](https://github.com/sashbek/yandex-tests-hw6-2/commit/2ac096e0fedb8f6c43ea58881ab67da4ebc85aeb) | [`d86c019` — feat: realisation for promocode elevator](https://github.com/sashbek/yandex-tests-hw6-2/commit/d86c019571c350ac00f8703461d7d955633a09c3) |
+| [Pashs-ba](https://github.com/Pashs-ba) | [`1d71e1f` — tests: more for promocodes elevator](https://github.com/sashbek/yandex-tests-hw6-2/commit/1d71e1f10a0ee9be361819c75b65f99afaf35178) | [`f6f8b37` — feat: fixed realization for promocodes elevator](https://github.com/sashbek/yandex-tests-hw6-2/commit/f6f8b377f6b951b6ddcc5431340dd909097b1f08) |
+| [Pashs-ba](https://github.com/Pashs-ba) | [`f7cca34` — tests: add more tests - for api](https://github.com/sashbek/yandex-tests-hw6-2/commit/f7cca34c5211ee84a32090e6ffe197a3a202dc24) | [`8ba3ba9` — feat: realization for api tests, fixes in tests](https://github.com/sashbek/yandex-tests-hw6-2/commit/8ba3ba9be3bd2ab69e7a69572fa100a06c5d9a70) |
+| [s3ne4ka](https://github.com/s3ne4ka) | [`dd0410d` — tests: contract](https://github.com/sashbek/yandex-tests-hw6-2/commit/dd0410df2bbe18617504da3c0b225196a995f6ed) | [`4f9fb5c` — feat: contract realisation](https://github.com/sashbek/yandex-tests-hw6-2/commit/4f9fb5cf76102f0d88cacae3e042d0843d2cf3e8) |
+| [s3ne4ka](https://github.com/s3ne4ka) | [`c86d605` — test: system tests](https://github.com/sashbek/yandex-tests-hw6-2/commit/c86d6059a8654a63bc384d9c0b06bebdcecd6e68) | [`496fee2` — feat: realisation for system](https://github.com/sashbek/yandex-tests-hw6-2/commit/496fee2f05e89ca53aaf91b3588c1f60e22674a6) |
+
 ## Стек
 
 - Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Actuator)
