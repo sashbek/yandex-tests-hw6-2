@@ -16,6 +16,8 @@ services:
 
   app:
     environment:
+      DB_HOST: db
+      DB_PORT: "5432"
       DB_NAME: promocodes-test
       DB_USER: promocodes-test
       DB_PASSWORD: promocodes-test
