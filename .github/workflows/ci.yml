@@ -3,19 +3,45 @@ name: CI
 on:
   push:
     branches:
-      - master
+      - dev
+      - dev-docs-ci
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ubuntu-22.04
+    name: Build and test
+    # Self-hosted runner started from .github/runner/compose.yaml.
+    # It has Docker available, which the system tests need.
+    runs-on: self-hosted
+    timeout-minutes: 45
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y openjdk-21-jdk
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
 
-      - name: Run tests
-        run: ./mvnw clean test
+      - name: Docker info
+        run: |
+          docker version
+          docker compose version
+
+      - name: Run all tests (unit + API + contract + system)
+        run: ./mvnw -B clean test
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
