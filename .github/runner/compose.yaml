@@ -1,0 +1,47 @@
+name: yandex-tests-runner
+
+# Self-hosted GitHub Actions runner for this repository, started as a container.
+#
+# The image myoung34/github-runner already contains git, the Docker CLI,
+# docker-buildx and docker-compose-plugin, so the same container can run the
+# project's system tests against the host Docker daemon.
+#
+# Usage (see README.md in this folder):
+#   cp .env.example .env
+#   $EDITOR .env
+#   docker compose up -d
+#   docker compose logs -f
+
+services:
+  runner:
+    image: myoung34/github-runner:ubuntu-noble
+    container_name: yandex-tests-gh-runner
+    restart: unless-stopped
+
+    # Host networking is required by PromoCodeSystemTest: it publishes a random
+    # host port (PROXY_HOST_PORT=0) and connects to 127.0.0.1:<port>. Inside a
+    # bridge-networked runner container that loopback address would point to the
+    # runner itself instead of the host.
+    network_mode: host
+
+    environment:
+      REPO_URL: ${REPO_URL}
+      RUNNER_SCOPE: repo
+      RUNNER_NAME: ${RUNNER_NAME:-yandex-tests-local-runner}
+      # Either ACCESS_TOKEN (PAT, token minted automatically) or RUNNER_TOKEN
+      # (short-lived token from the "New self-hosted runner" page).
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      LABELS: self-hosted,linux,x64,docker
+      RUN_AS_ROOT: "true"
+      DISABLE_AUTO_UPDATE: "true"
+      # Absolute path that exists under the SAME path on the host and inside
+      # this container. The host Docker daemon resolves the bind mounts of the
+      # system-test compose file, so it must be able to see the checkout there.
+      RUNNER_WORKDIR: ${RUNNER_WORKDIR}
+
+    volumes:
+      # Let the runner use the host Docker daemon (system tests build/run images).
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Share the work directory 1:1 so host-side Docker can read the checkout.
+      - ${RUNNER_WORKDIR}:${RUNNER_WORKDIR}

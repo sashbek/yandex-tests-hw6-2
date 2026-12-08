@@ -49,6 +49,7 @@ _site/
 .runtime/
 secrets/
 private/
+.github/runner/.env
 .DS_Store
 *.swp
 *.tmp
